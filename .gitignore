@@ -1,0 +1,5 @@
+.env
+tsmom_v10_state.json
+tsmom_v10_log.txt
+__pycache__/
+*.pyc
