@@ -1,0 +1,43 @@
+name: TSMOM v10 Monthly Rebalance
+
+on:
+  schedule:
+    # Run every weekday at 21:15 UTC = 5:15 PM ET (after market close)
+    # Script self-guards: exits immediately if today is not the last trading day of the month
+    - cron: '15 21 * * 1-5'
+  workflow_dispatch:    # allow manual trigger from GitHub Actions tab
+
+jobs:
+  rebalance:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # needed to commit state + log files back to repo
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run TSMOM v10 monthly rebalance
+        env:
+          ALPACA_PAPER_KEY: ${{ secrets.ALPACA_PAPER_KEY }}
+          ALPACA_PAPER_SECRET: ${{ secrets.ALPACA_PAPER_SECRET }}
+          PYTHONUTF8: "1"
+        run: python tsmom_v10_alpaca.py
+
+      - name: Commit updated state and log
+        run: |
+          git config user.name  "TSMOM Bot"
+          git config user.email "tsmom-bot@users.noreply.github.com"
+          git add tsmom_v10_state.json tsmom_v10_log.txt || true
+          git diff --staged --quiet || git commit -m "TSMOM v10 rebalance $(date -u '+%Y-%m-%d')"
+          git pull --rebase origin main
+          git push
